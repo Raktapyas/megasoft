@@ -91,6 +91,15 @@ check("megasoft media files", all(
     os.path.exists(os.path.join(ROOT, "assets/img/megasoft", f))
     and os.path.getsize(os.path.join(ROOT, "assets/img/megasoft", f)) > 1000 for f in MEDIA))
 
+wrap = html[html.index('<div class="tp-hero-2-img-wrap'):html.index('<!-- hero area end -->')]
+hero_imgs = re.findall(r'src="assets/img/megasoft/(hero-[^"]+)"', wrap)
+check("hero image order", hero_imgs == ["hero-1.jpg", "hero-2.jpg", "hero-3.jpg", "hero-4.jpg",
+                                         "hero-5.jpg", "hero-6.png", "hero-7.jpg", "hero-2.jpg"])
+
+js = open(os.path.join(ROOT, "assets/js/main.js"), encoding="utf-8").read()
+check("main.js background selector", '$("[data-background]").each' in js and '$("[data-background").each' not in js)
+check("hover-reveal move handler", "setInterval(moveImage" not in js and "moveImage(e, item);" in js)
+
 failed = [n for n, ok in results if not ok]
 print(f"\n{len(results) - len(failed)}/{len(results)} checks passed")
 sys.exit(1 if failed else 0)

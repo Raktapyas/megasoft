@@ -143,7 +143,7 @@
 		$(this).css("background-color", $(this).attr("data-bg-color"));
 	});
 
-	$("[data-background").each(function () {
+	$("[data-background]").each(function () {
 		$(this).css("background-image", "url( " + $(this).attr("data-background") + "  )");
 	});
 
@@ -515,7 +515,7 @@
 	}
 	hoverItem.forEach((item, i) => {
 		item.addEventListener("mousemove", (e) => {
-			setInterval(moveImage(e, item), 100);
+			moveImage(e, item);
 		});
 	});
 
