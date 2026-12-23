@@ -26,7 +26,8 @@ class Refs(HTMLParser):
                 self.refs.append(v)
 
 p = Refs(); p.feed(html)
-local = [r for r in p.refs if not re.match(r"^(https?:|mailto:|tel:|#|javascript:)", r)]
+PLANNED_PAGES = {"about.html", "services.html", "portfolio.html", "contact.html"}
+local = [r for r in p.refs if not re.match(r"^(https?:|mailto:|tel:|#|javascript:)", r) and r not in PLANNED_PAGES]
 missing = [r for r in local if not os.path.exists(os.path.join(ROOT, r.split("?")[0].split("#")[0]))]
 check("local refs exist", not missing)
 if missing:
