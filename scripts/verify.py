@@ -88,7 +88,13 @@ check("footer", has_all([
 MEDIA = ["logo-light.png", "favicon.png", "avatar-mini.png", "banner.jpg", "hero-1.jpg", "hero-2.jpg", "hero-3.jpg",
          "hero-4.jpg", "hero-5.jpg", "hero-6.png", "hero-7.jpg",
          "hero-mini-1.jpg", "hero-mini-2.jpg", "hero-mini-4.jpg", "hero-mini-5.jpg",
-         "hero-mini-6.jpg", "hero-mini-7.jpg", "hero-mini-shape.jpg"] + [img for _, img in PROJECTS.values()]
+         "hero-mini-6.jpg", "hero-mini-7.jpg", "hero-mini-shape.jpg",
+         "about-tile-2.jpg", "about-tile-3.jpg", "about-tile-4.jpg", "about-big.jpg",
+         "service-tile-2.jpg", "service-tile-3.jpg", "service-tile-4.jpg", "service-big.jpg",
+         "contact-card-1.jpg", "contact-card-2.jpg", "contact-card-3.jpg",
+         "project-pahi-investment.jpg", "project-rima-sewa-samaj.jpg", "project-ritika-bags.jpg",
+         "project-sagarmatha-pratisthan.jpg", "project-royal-home-decoration.jpg",
+         ] + [img for _, img in PROJECTS.values()]
 check("megasoft media files", all(
     os.path.exists(os.path.join(ROOT, "assets/img/megasoft", f))
     and os.path.getsize(os.path.join(ROOT, "assets/img/megasoft", f)) > 1000 for f in MEDIA))
@@ -137,6 +143,148 @@ check("stats banner exact 1920x1440", os.path.exists(ms("banner.jpg")) and img_s
 js = open(os.path.join(ROOT, "assets/js/main.js"), encoding="utf-8").read()
 check("main.js background selector", '$("[data-background]").each' in js and '$("[data-background").each' not in js)
 check("hover-reveal move handler", "setInterval(moveImage" not in js and "moveImage(e, item);" in js)
+
+# ---------------------------------------------------------------- inner pages
+PAGES = ["about.html", "services.html", "portfolio.html", "contact.html"]
+ALL_PROJECTS = dict(PROJECTS)
+ALL_PROJECTS.update({
+    "Pahi Investment": ("https://pahiinvestment.com/", "project-pahi-investment.jpg"),
+    "Rima Sewa Samaj": ("https://rimasewasamaj.org.np/", "project-rima-sewa-samaj.jpg"),
+    "Ritika Bags": ("https://ritikabag.com/", "project-ritika-bags.jpg"),
+    "Sagarmatha Pratisthan Nepal": ("https://spn.org.np/", "project-sagarmatha-pratisthan.jpg"),
+    "Royal Home Decoration": ("https://royalhomedecorations.com", "project-royal-home-decoration.jpg"),
+})
+BAD = [
+    "MegaSoft", "ThemePure", "Logan Dang", "hello@gmail.com", "+4 (234)", "Elgin St",
+    "Electro Hub", "Creative Vision", "Design Essence", "Innovative Works", "Based in London",
+    "Best-in-class local", "assets/img/logo/logo-white.png", "Creative Design Agency",
+    "mdsalim400", "lorem ipsum",
+]
+
+page_html = {f: open(os.path.join(ROOT, f), encoding="utf-8").read() for f in PAGES}
+
+check("all inner pages exist", all(os.path.exists(os.path.join(ROOT, f)) and os.path.getsize(os.path.join(ROOT, f)) > 5000 for f in PAGES))
+
+missing_refs = {}
+for f, h in page_html.items():
+    p = Refs(); p.feed(h)
+    local = [r for r in p.refs
+             if not re.match(r"^(https?:|mailto:|tel:|#|javascript:)", r)
+             and r not in PLANNED_PAGES and r != "index.html"]
+    miss = [r for r in local if not os.path.exists(os.path.join(ROOT, r.split("?")[0].split("#")[0]))]
+    if miss:
+        missing_refs[f] = miss
+check("inner page local refs exist", not missing_refs)
+if missing_refs:
+    print("   missing:", missing_refs)
+
+bad_hits = {f: [b for b in BAD if b.lower() in h.lower()] for f, h in page_html.items()}
+bad_hits = {f: v for f, v in bad_hits.items() if v}
+check("inner pages no template placeholders", not bad_hits)
+if bad_hits:
+    print("   found:", bad_hits)
+
+# shared chrome on every inner page
+chrome_ok = {}
+for f, h in page_html.items():
+    chrome_ok[f] = all(s in h for s in [
+        'class="tp-offcanvas-2-area', 'class="tp-offcanvas-2-right', 'class="tp-header-2-area',
+        'class="des-footer-area', 'id="smooth-wrapper"',
+    ]) and re.search(r'<body[^>]*class="tp-magic-cursor', h) is not None
+check("inner pages shared chrome", all(chrome_ok.values()))
+if not all(chrome_ok.values()):
+    print("   chrome issues:", [f for f, ok in chrome_ok.items() if not ok])
+
+# menu + title + description + header/footer on every page
+menu_ok = {}
+title_ok = {}
+for f, h in page_html.items():
+    m = re.search(r'<nav class="tp-mobile-menu-active[^>]*>.*?</nav>', h, re.S)
+    menu_ok[f] = bool(m) and all(f'href="{x}"' in m.group(0) for x in
+                                 ["index.html", "about.html", "services.html", "portfolio.html", "contact.html"])
+    title_ok[f] = bool(re.search(r"<title>[^<]*MegaSoft[^<]*</title>", h)) and \
+                   'name="description" content="' in h and "MegaSoft" in re.search(r'name="description" content="([^"]*)"', h).group(1)
+check("inner pages menu items", all(menu_ok.values()))
+check("inner pages title + description", all(title_ok.values()))
+
+# no duplicate ids / balanced divs
+dup_ids = {}
+unbalanced = []
+for f, h in page_html.items():
+    ids = re.findall(r'\bid="([^"]+)"', h)
+    d = sorted({i for i in ids if ids.count(i) > 1})
+    if d:
+        dup_ids[f] = d
+    depth = 0
+    for m in re.finditer(r"<div\b|</div>", h):
+        depth += 1 if m.group(0).startswith("<div") else -1
+    if depth != 0:
+        unbalanced.append((f, depth))
+check("inner pages no duplicate ids", not dup_ids)
+if dup_ids:
+    print("   dup:", dup_ids)
+check("inner pages balanced divs", not unbalanced)
+
+# about page
+ab = page_html["about.html"]
+check("about page content", all(s in ab for s in [
+    "About Us", "80228/067/068", "14", "425", "415", "75", "Experience Years",
+    "Satisfied Clients", "Video ADs", "Who We Are", "leading web design company in Nepal",
+    "Maya Sherpa", "Gokarna Pd. Neupane", "Rishant Kumar",
+    "Outware Expedition", "Study Affairs", "Royal Home Decoration",
+]) and ab.count('class="design-testimonial-item"') == 3
+      and ab.count('class="mobile_menu"') >= 0)
+check("about page images", all(f"assets/img/megasoft/{x}" in ab for x in
+      ["about-tile-2.jpg", "about-tile-3.jpg", "about-tile-4.jpg", "about-big.jpg", "banner.jpg"]))
+
+# services page
+sv = page_html["services.html"]
+check("services page content", all(s in sv for s in [
+    "Our Services", "Website Design &amp; Development", "SEO", "Video Ads", "Video Animation",
+    "Social Media Marketing", "eCommerce Website", "Custom CMS Website", "Web Hosting",
+    "Frequently asked questions", "How long does it take to build a website?",
+    "What is your typical working process?", "Do you provide support after launch?",
+    "+977 9851054917", "info@megasoft.net.np",
+]) and sv.count("accordion-items") == 5 and sv.count("des-text-moving-top") >= 8)
+check("services page images", all(f"assets/img/megasoft/{x}" in sv for x in
+      ["service-tile-2.jpg", "service-tile-3.jpg", "service-tile-4.jpg", "service-big.jpg", "banner.jpg"]))
+
+# portfolio page
+pf = page_html["portfolio.html"]
+check("portfolio 17 projects", pf.count('class="des-portfolio-item') == 17 and all(
+    name in pf and url in pf and f"assets/img/megasoft/{img}" in pf
+    for name, (url, img) in ALL_PROJECTS.items()) and pf.count('data-cursor="View<br>Site"') == 17)
+cat_ok = all(c in pf for c in ["Corporate", "e-Commerce", "Tourism", "Educational", "NGO"])
+check("portfolio categories", cat_ok)
+check("all 17 portfolio images exact 1720x800", all(
+    os.path.exists(ms(img)) and img_size(ms(img)) == (1720, 800)
+    for _, img in ALL_PROJECTS.values()))
+check("portfolio page hero", all(s in pf for s in ["Portfolio", "425+", "Completed Projects"]))
+
+# contact page
+ct = page_html["contact.html"]
+check("contact page content", all(s in ct for s in [
+    "contact us", "Let’s start your", "Send a Message", 'action="assets/mail.php"',
+    "name=\"name\"", "name=\"email\"", "name=\"phone\"", "name=\"message\"",
+    "map-icon.svg", "iframe", "Thapagaun", "New-Baneshwor", "Kathmandu",
+    "+977 9851054917", "+977 9803520347", "info@megasoft.net.np", "kiranpahadi@gmail.com",
+    "Call Us", "Email Us", "Visit Us", "tp-contact-us-form-wrapper",
+]) and ct.count("tp-contact-us-content") >= 3)
+check("contact page cards", all(f"assets/img/megasoft/contact-card-{i}.jpg" in ct for i in (1, 2, 3)))
+check("contact page google maps", "google.com/maps" in ct and "output=embed" in ct)
+
+# mail handler
+mp = os.path.join(ROOT, "assets/mail.php")
+mail_php = open(mp, encoding="utf-8").read() if os.path.exists(mp) else ""
+check("mail.php handler", 'info@megasoft.net.np' in mail_php and "mdsalim" not in mail_php
+      and '$_SERVER["REQUEST_METHOD"] == "POST"' in mail_php and "mail(" in mail_php)
+
+# nav links: every page cross-links properly
+link_ok = all(
+    all(f'href="{t}"' in page_html[f] for t in ["about.html", "services.html", "portfolio.html", "contact.html", "index.html"])
+    for f in PAGES
+)
+check("inner pages cross-links", link_ok)
 
 failed = [n for n, ok in results if not ok]
 print(f"\n{len(results) - len(failed)}/{len(results)} checks passed")
