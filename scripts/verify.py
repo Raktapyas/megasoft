@@ -129,10 +129,10 @@ DEMO_HERO_SIZES = {"hero-mini-1.jpg": (200, 230), "hero-mini-2.jpg": (200, 230),
 check("hero image sizes match demo", all(os.path.exists(ms(f)) and img_size(ms(f)) == sz
                                          for f, sz in DEMO_HERO_SIZES.items()))
 check("avatar size matches demo", os.path.exists(ms("avatar-mini.png")) and img_size(ms("avatar-mini.png")) == (152, 62))
-check("portfolio thumbnails ratio 1720x800", all(
-    os.path.exists(ms(img)) and abs(img_size(ms(img))[0] / img_size(ms(img))[1] - 1720 / 800) < 0.01
+check("portfolio images exact 1720x800", all(
+    os.path.exists(ms(img)) and img_size(ms(img)) == (1720, 800)
     for _, img in PROJECTS.values()))
-check("stats banner ratio 4:3", os.path.exists(ms("banner.jpg")) and abs(img_size(ms("banner.jpg"))[0] / img_size(ms("banner.jpg"))[1] - 4 / 3) < 0.01)
+check("stats banner exact 1920x1440", os.path.exists(ms("banner.jpg")) and img_size(ms("banner.jpg")) == (1920, 1440))
 
 js = open(os.path.join(ROOT, "assets/js/main.js"), encoding="utf-8").read()
 check("main.js background selector", '$("[data-background]").each' in js and '$("[data-background").each' not in js)
