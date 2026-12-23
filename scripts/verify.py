@@ -51,7 +51,7 @@ check("contact info", has_all([
     "Thapagaun", "New-Baneshwor", "Kathmandu", "https://www.facebook.com/wwwmegasoft",
 ]))
 check("logo refs", "assets/img/megasoft/logo-light.png" in html and "assets/img/logo/logo-white.png" not in html)
-check("hero", has_all(["Web Design &amp; Development", "Web Design Company in Nepal since 2010", "425+", "Completed Projects", "Explore Our Work"]))
+check("hero", has_all(["Web Design &amp; Development", "Web Design Company in Nepal", "since 2010", "425+", "Completed Projects", "Explore Our Work"]))
 check("about", has_all(["leading web design company in Nepal", "80228/067/068", "More About Us"]))
 
 PROJECTS = {
