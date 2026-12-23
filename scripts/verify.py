@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Static checks for the MegaSoft landing page."""
-import os, re, sys
+import os, re, struct, sys
 from html.parser import HTMLParser
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -51,7 +51,7 @@ check("contact info", has_all([
     "Thapagaun", "New-Baneshwor", "Kathmandu", "https://www.facebook.com/wwwmegasoft",
 ]))
 check("logo refs", "assets/img/megasoft/logo-light.png" in html and "assets/img/logo/logo-white.png" not in html)
-check("hero", has_all(["Web Design &amp; Development", "Web Design Company in Nepal", "since 2010", "425+", "Completed Projects", "Explore Our Work"]))
+check("hero", has_all(["<h1 class=\"tp-hero-2-title tp_fade_anim\" data-delay=\".5\">Web Design</h1>", "Web Design Company in Nepal", "since 2010", "425+", "Completed Projects", "Explore Our Work"]))
 check("about", has_all(["leading web design company in Nepal", "80228/067/068", "More About Us"]))
 
 PROJECTS = {
@@ -85,16 +85,54 @@ check("footer", has_all([
     "© 2010–2026 MegaSoft Pvt. Ltd.", 'href="contact.html"',
 ]))
 
-MEDIA = ["logo-light.png", "favicon.png", "avatar.png", "hero-1.jpg", "hero-2.jpg", "hero-3.jpg",
-         "hero-4.jpg", "hero-5.jpg", "hero-6.png", "hero-7.jpg"] + [img for _, img in PROJECTS.values()]
+MEDIA = ["logo-light.png", "favicon.png", "avatar-mini.png", "banner.jpg", "hero-1.jpg", "hero-2.jpg", "hero-3.jpg",
+         "hero-4.jpg", "hero-5.jpg", "hero-6.png", "hero-7.jpg",
+         "hero-mini-1.jpg", "hero-mini-2.jpg", "hero-mini-4.jpg", "hero-mini-5.jpg",
+         "hero-mini-6.jpg", "hero-mini-7.jpg", "hero-mini-shape.jpg"] + [img for _, img in PROJECTS.values()]
 check("megasoft media files", all(
     os.path.exists(os.path.join(ROOT, "assets/img/megasoft", f))
     and os.path.getsize(os.path.join(ROOT, "assets/img/megasoft", f)) > 1000 for f in MEDIA))
 
 wrap = html[html.index('<div class="tp-hero-2-img-wrap'):html.index('<!-- hero area end -->')]
 hero_imgs = re.findall(r'src="assets/img/megasoft/(hero-[^"]+)"', wrap)
-check("hero image order", hero_imgs == ["hero-1.jpg", "hero-2.jpg", "hero-3.jpg", "hero-4.jpg",
-                                         "hero-5.jpg", "hero-6.png", "hero-7.jpg", "hero-2.jpg"])
+check("hero image order", hero_imgs == ["hero-mini-1.jpg", "hero-mini-2.jpg", "hero-mini-shape.jpg",
+                                         "hero-mini-4.jpg", "hero-mini-5.jpg", "hero-mini-shape.jpg",
+                                         "hero-mini-6.jpg", "hero-mini-7.jpg"])
+
+def img_size(path):
+    with open(path, "rb") as f:
+        head = f.read(26)
+        if head[:8] == b"\x89PNG\r\n\x1a\n":
+            w, h = struct.unpack(">II", head[16:24]); return (w, h)
+        if head[:2] == b"\xff\xd8":
+            f.seek(2)
+            while True:
+                b = f.read(1)
+                while b == b"\xff":
+                    b = f.read(1)
+                if not b:
+                    break
+                m = b[0]
+                if m in (0xC0, 0xC1, 0xC2):
+                    f.read(3); h, w = struct.unpack(">HH", f.read(4)); return (w, h)
+                seg = struct.unpack(">H", f.read(2))[0]
+                f.seek(seg - 2, 1)
+    return None
+
+def ms(name):
+    return os.path.join(ROOT, "assets/img/megasoft", name)
+
+DEMO_HERO_SIZES = {"hero-mini-1.jpg": (200, 230), "hero-mini-2.jpg": (200, 230),
+                   "hero-mini-4.jpg": (200, 230), "hero-mini-5.jpg": (200, 230),
+                   "hero-mini-6.jpg": (200, 230), "hero-mini-7.jpg": (200, 230),
+                   "hero-mini-shape.jpg": (301, 301)}
+check("hero image sizes match demo", all(os.path.exists(ms(f)) and img_size(ms(f)) == sz
+                                         for f, sz in DEMO_HERO_SIZES.items()))
+check("avatar size matches demo", os.path.exists(ms("avatar-mini.png")) and img_size(ms("avatar-mini.png")) == (152, 62))
+check("portfolio thumbnails ratio 1720x800", all(
+    os.path.exists(ms(img)) and abs(img_size(ms(img))[0] / img_size(ms(img))[1] - 1720 / 800) < 0.01
+    for _, img in PROJECTS.values()))
+check("stats banner ratio 4:3", os.path.exists(ms("banner.jpg")) and abs(img_size(ms("banner.jpg"))[0] / img_size(ms("banner.jpg"))[1] - 4 / 3) < 0.01)
 
 js = open(os.path.join(ROOT, "assets/js/main.js"), encoding="utf-8").read()
 check("main.js background selector", '$("[data-background]").each' in js and '$("[data-background").each' not in js)
