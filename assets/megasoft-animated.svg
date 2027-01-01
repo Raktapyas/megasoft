@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="220" viewBox="0 0 1200 220">
+  <defs>
+    <linearGradient id="chrome" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.22" stop-color="#d8e7d8"/>
+      <stop offset="0.48" stop-color="#57ff8a"/>
+      <stop offset="0.72" stop-color="#baffca"/>
+      <stop offset="1" stop-color="#4fcf70"/>
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-50%" width="160%" height="200%">
+      <feGaussianBlur stdDeviation="5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <pattern id="scan" width="16" height="16" patternUnits="userSpaceOnUse">
+      <rect width="16" height="16" fill="#080b09"/>
+      <rect y="14" width="16" height="2" fill="#1aff62" opacity="0.14"/>
+    </pattern>
+    <clipPath id="wordclip">
+      <rect x="0" y="36" width="1200" height="150"/>
+    </clipPath>
+  </defs>
+
+  <style>
+    .base {
+      font-family: Impact, Haettenschweiler, "Arial Black", sans-serif;
+      font-size: 154px;
+      font-weight: 900;
+      letter-spacing: 2px;
+    }
+    .main {
+      fill: url(#chrome);
+      stroke: #050806;
+      stroke-width: 10;
+      paint-order: stroke fill;
+      filter: url(#glow);
+      animation: pulse 2.8s steps(1,end) infinite;
+    }
+    .shadow {
+      fill: #16ff5b;
+      opacity: 0.72;
+      animation: shadowShift 1.7s steps(2,end) infinite;
+    }
+    .tear {
+      fill: #050806;
+      opacity: 0.9;
+      animation: tear 3.1s steps(1,end) infinite;
+    }
+    .sweep {
+      fill: #effff3;
+      opacity: 0.58;
+      transform: translateX(-260px);
+      animation: sweep 3.2s ease-in-out infinite;
+    }
+    .frame {
+      fill: none;
+      stroke: #36ff78;
+      stroke-width: 2;
+      opacity: 0.25;
+      animation: frameFlicker 4s steps(1,end) infinite;
+    }
+    @keyframes pulse {
+      0%, 92%, 100% { opacity: 1; transform: translateX(0); }
+      93% { opacity: 0.72; transform: translateX(-5px); }
+      94% { opacity: 1; transform: translateX(4px); }
+      95% { opacity: 0.82; transform: translateX(-2px); }
+    }
+    @keyframes shadowShift {
+      0%, 84%, 100% { transform: translate(0,0); }
+      85% { transform: translate(9px,-2px); }
+      87% { transform: translate(-7px,3px); }
+      89% { transform: translate(5px,0); }
+    }
+    @keyframes tear {
+      0%, 78%, 82%, 100% { transform: translateY(0); }
+      79% { transform: translateY(-18px); }
+      80% { transform: translateY(12px); }
+      81% { transform: translateY(-5px); }
+    }
+    @keyframes sweep {
+      0%, 62% { transform: translateX(-260px); }
+      72%, 100% { transform: translateX(1460px); }
+    }
+    @keyframes frameFlicker {
+      0%, 46%, 49%, 100% { opacity: 0.18; }
+      47%, 48% { opacity: 0.75; }
+    }
+  </style>
+
+  <rect width="1200" height="220" rx="18" fill="url(#scan)"/>
+  <rect x="18" y="18" width="1164" height="184" rx="8" class="frame"/>
+  <rect x="18" y="18" width="1164" height="184" rx="8" fill="none" stroke="#0f1511" stroke-width="10"/>
+
+  <g clip-path="url(#wordclip)">
+    <text x="600" y="176" text-anchor="middle" class="base shadow">MEGASOFT</text>
+    <text x="600" y="176" text-anchor="middle" class="base main">MEGASOFT</text>
+    <rect class="tear" x="0" y="97" width="1200" height="7"/>
+    <rect class="tear" x="0" y="145" width="1200" height="4"/>
+    <rect class="sweep" x="0" y="34" width="180" height="154"/>
+  </g>
+</svg>
